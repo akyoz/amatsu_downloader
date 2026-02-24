@@ -1,3 +1,8 @@
 config.json
 debug.log
-session.cookies
+session.cookie
+*.pyc
+./amatsusama-fc/
+./.venv/*
+./.vscode/*
+./__pycache__/*
