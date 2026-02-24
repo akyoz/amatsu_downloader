@@ -1,0 +1,400 @@
+#:kivy 2.1.0
+
+# Define a color palette for a modern, "cool" dark theme
+#:set dark_bg (33/255, 33/255, 33/255, 1)
+#:set light_bg (48/255, 48/255, 48/255, 1)
+#:set text_color (240/255, 240/255, 240/255, 1)
+#:set hint_text_color (158/255, 158/255, 158/255, 1)
+#:set primary_color (77/255, 182/255, 172/255, 1) # A teal/cyan accent
+#:set primary_color_down (60/255, 140/255, 130/255, 1)
+#:set list_selected_color (60/255, 60/255, 60/255, 1)
+
+<StyledTextInput@TextInput>:
+    font_name: 'meiryo'
+    background_color: light_bg
+    foreground_color: text_color
+    cursor_color: primary_color
+    hint_text_color: hint_text_color
+    padding: [15, 15]
+    size_hint_y: None
+    height: "48dp"
+    background_normal: ''
+    background_active: ''
+    canvas.before:
+        Color:
+            rgba: self.background_color
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [6]
+
+<PrimaryButton@Button>:
+    font_name: 'meiryo'
+    background_color: primary_color
+    background_normal: ''
+    background_down: ''
+    size_hint_y: None
+    height: "48dp"
+    font_size: '16sp'
+    color: (1, 1, 1, 1)
+    canvas.before:
+        Color:
+            rgba: primary_color_down if self.state == 'down' else primary_color
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [6]
+
+<SecondaryButton@Button>:
+    font_name: 'meiryo'
+    background_color: light_bg
+    background_normal: ''
+    background_down: ''
+    size_hint_y: None
+    height: "36dp"
+    font_size: '14sp'
+    color: text_color
+    canvas.before:
+        Color:
+            rgba: (55/255, 55/255, 55/255, 1) if self.state == 'down' else light_bg
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [6]
+
+# The root widget will be a ScreenManager
+ScreenManager:
+    LoginScreen:
+        name: 'login'
+    MainScreen:
+        name: 'main'
+
+<LoginScreen>:
+    canvas.before:
+        Color:
+            rgba: dark_bg
+        Rectangle:
+            pos: self.pos
+            size: self.size
+
+    BoxLayout:
+        orientation: 'vertical'
+        padding: "30dp"
+        spacing: "20dp"
+        size_hint: .7, .6
+        pos_hint: {'center_x': .5, 'center_y': .5}
+
+        Label:
+            text: "Amatsu Downloader"
+            font_name: 'meiryo'
+            font_size: '32sp'
+            size_hint_y: None
+            height: self.texture_size[1]
+            color: text_color
+            bold: True
+        Label:
+            text: "FCアカウントでログインしてください"
+            font_name: 'meiryo'
+            font_size: '14sp'
+            color: hint_text_color
+            size_hint_y: None
+            height: self.texture_size[1]
+            padding: [0, -10]
+
+        BoxLayout:
+            orientation: 'vertical'
+            spacing: '15dp'
+            size_hint_y: None
+            height: self.minimum_height
+            StyledTextInput:
+                id: id_input
+                hint_text: "ログインID"
+                multiline: False
+            StyledTextInput:
+                id: password_input
+                hint_text: "パスワード"
+                password: True
+                multiline: False
+        
+        PrimaryButton:
+            id: login_button
+            text: "ログイン"
+            on_press: app.login()
+
+        Label:
+            text: app.status_text
+            font_name: 'meiryo'
+            font_size: '12sp'
+            color: hint_text_color
+
+
+<SelectableRow>:
+    # A row in the RecycleView. Consists of a label for the title.
+    # It changes color when selected.
+    canvas.before:
+        Color:
+            rgba: list_selected_color if self.selected else dark_bg
+        Rectangle:
+            pos: self.pos
+            size: self.size
+    
+    Label:
+        text: root.text
+        font_name: 'meiryo'
+        color: text_color
+        halign: 'left'
+        valign: 'middle'
+        text_size: self.width - 20, None
+        padding_x: 10
+
+<MainScreen>:
+    BoxLayout:
+        orientation: 'vertical'
+        canvas.before:
+            Color:
+                rgba: dark_bg
+            Rectangle:
+                pos: self.pos
+                size: self.size
+        
+        # TOP BAR with settings
+        BoxLayout:
+            size_hint_y: None
+            height: "40dp"
+            padding: [10, 5]
+            spacing: 10
+            
+            Label:
+                text: "保存先: " + app.download_path_text
+                font_name: 'meiryo'
+                font_size: '12sp'
+                color: hint_text_color
+                size_hint_x: 2
+                halign: 'left'
+                valign: 'middle'
+                text_size: self.width, None
+
+            SecondaryButton:
+                text: "保存先を変更"
+                size_hint_x: None
+                width: "120dp"
+                on_press: app.change_download_path()
+
+            SecondaryButton:
+                text: "ffmpegパス"
+                size_hint_x: None
+                width: "120dp"
+                on_press: app.change_ffmpeg_path()
+
+        # MAIN CONTENT - TABS
+        TabbedPanel:
+            do_default_tab: False
+            background_color: dark_bg
+            tab_width: 150
+            
+            TabbedPanelItem:
+                text: "写真 (Albums)"
+                font_name: 'meiryo'
+                font_size: '14sp'
+                background_normal: ''
+                background_color: light_bg
+                background_disabled_normal: ''
+                background_down: ''
+                
+                BoxLayout:
+                    orientation: 'vertical'
+                    padding: 10
+                    spacing: 10
+
+                    # Filter controls
+                    BoxLayout:
+                        size_hint_y: None
+                        height: "30dp"
+                        CheckBox:
+                            id: hide_downloaded_cb
+                            on_active: app._refilter_lists()
+                            size_hint_x: None
+                            width: "30dp"
+                            color: text_color
+                        Label:
+                            text: "ダウンロード済みを隠す"
+                            font_name: 'meiryo'
+                            color: text_color
+                            font_size: '14sp'
+
+                    # Album List Header
+                    Label:
+                        text: "アルバム一覧"
+                        font_name: 'meiryo'
+                        size_hint_y: None
+                        height: self.texture_size[1]
+                        font_size: '16sp'
+                        color: text_color
+                        halign: 'left'
+                        padding_x: 5
+
+                    # Album List
+                    RecycleView:
+                        id: album_rv
+                        viewclass: 'SelectableRow'
+                        data: app.album_data
+                        scroll_type: ['bars', 'content']
+                        bar_width: 15
+                        SelectableRecycleBoxLayout:
+                            id: album_rv_layout
+                            default_size: None, dp(44)
+                            default_size_hint: 1, None
+                            size_hint_y: None
+                            height: self.minimum_height
+                            orientation: 'vertical'
+                            multiselect: True
+                            touch_multiselect: True
+                    
+                    # Action Buttons
+                    BoxLayout:
+                        id: album_buttons
+                        size_hint_y: None
+                        height: "40dp"
+                        spacing: 10
+                        PrimaryButton:
+                            text: "選択をダウンロード"
+                            on_press: app.prepare_album_download()
+                            font_size: '14sp'
+                        PrimaryButton:
+                            text: "すべてをダウンロード"
+                            on_press: app.prepare_all_albums_download()
+                            font_size: '14sp'
+
+            TabbedPanelItem:
+                text: "動画 (Videos)"
+                font_name: 'meiryo'
+                font_size: '14sp'
+                background_normal: ''
+                background_color: light_bg
+                background_disabled_normal: ''
+                background_down: ''
+                
+                BoxLayout:
+                    orientation: 'vertical'
+                    padding: 10
+                    spacing: 10
+
+                    # Filter controls
+                    BoxLayout:
+                        size_hint_y: None
+                        height: "30dp"
+                        CheckBox:
+                            # Note: This ID needs to be unique if you want to access it directly,
+                            # but since it shares the same filtering logic, we can reuse the other one's state.
+                            id: hide_downloaded_cb_video 
+                            on_active: app._refilter_lists()
+                            size_hint_x: None
+                            width: "30dp"
+                            color: text_color
+                        Label:
+                            text: "ダウンロード済みを隠す"
+                            font_name: 'meiryo'
+                            color: text_color
+                            font_size: '14sp'
+
+                    # Video List Header
+                    Label:
+                        text: "動画一覧"
+                        font_name: 'meiryo'
+                        size_hint_y: None
+                        height: self.texture_size[1]
+                        font_size: '16sp'
+                        color: text_color
+                        halign: 'left'
+                        padding_x: 5
+
+                    # Video List
+                    RecycleView:
+                        id: video_rv
+                        viewclass: 'SelectableRow'
+                        data: app.video_data
+                        scroll_type: ['bars', 'content']
+                        bar_width: 15
+                        SelectableRecycleBoxLayout:
+                            id: video_rv_layout
+                            default_size: None, dp(44)
+                            default_size_hint: 1, None
+                            size_hint_y: None
+                            height: self.minimum_height
+                            orientation: 'vertical'
+                            multiselect: True
+                            touch_multiselect: True
+                    
+                    # Action Buttons
+                    BoxLayout:
+                        id: video_buttons
+                        size_hint_y: None
+                        height: "40dp"
+                        spacing: 10
+                        PrimaryButton:
+                            text: "選択をダウンロード"
+                            on_press: app.prepare_video_download()
+                            font_size: '14sp'
+                        PrimaryButton:
+                            text: "すべてをダウンロード"
+                            on_press: app.prepare_all_videos_download()
+                            font_size: '14sp'
+
+        
+        # BOTTOM - PROGRESS BARS & STATUS
+        BoxLayout:
+            orientation: 'vertical'
+            size_hint_y: None
+            height: "80dp"
+            padding: 10
+            spacing: 5
+            
+            Label:
+                id: current_progress_label
+                text: app.current_progress_label_text
+                font_name: 'meiryo'
+                font_size: '12sp'
+                color: hint_text_color
+                size_hint_y: None
+                height: self.texture_size[1]
+                halign: 'left'
+                text_size: self.width, None
+
+            ProgressBar:
+                id: current_progress
+                max: 100
+                value: app.current_progress
+                size_hint_y: None
+                height: '8dp'
+
+            Label:
+                text: "全体の進捗"
+                font_name: 'meiryo'
+                font_size: '12sp'
+                color: hint_text_color
+                size_hint_y: None
+                height: self.texture_size[1]
+                halign: 'left'
+                text_size: self.width, None
+
+            ProgressBar:
+                id: total_progress
+                max: 100
+                value: app.total_progress
+                size_hint_y: None
+                height: '8dp'
+        
+        # STATUS BAR
+        Label:
+            size_hint_y: None
+            height: "25dp"
+            text: app.status_text
+            font_name: 'meiryo'
+            font_size: '12sp'
+            color: hint_text_color
+            canvas.before:
+                Color:
+                    rgba: light_bg
+                Rectangle:
+                    pos: self.pos
+                    size: self.size

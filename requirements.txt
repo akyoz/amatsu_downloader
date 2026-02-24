@@ -1,0 +1,7 @@
+requests
+beautifulsoup4
+curl_cffi
+Kivy
+Pillow
+selenium
+yt-dlp
