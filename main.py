@@ -111,9 +111,12 @@ class DownloaderApp(App):
 
     def build(self):
         self.title = "Amatsu-sama FC Downloader"
-        self.root = Builder.load_file('downloader.kv')
-        self.root.transition = FadeTransition()
-        return self.root
+        # Kivy automatically loads 'downloader.kv' because its name matches
+        # the App class name ('DownloaderApp' -> 'downloader.kv').
+        # Returning a widget from here would prevent the automatic loading.
+        # By doing nothing, Kivy's default behavior will take over and
+        # load our .kv file as the root.
+
 
     def on_start(self):
         self.app_config = self._load_config()
@@ -127,6 +130,11 @@ class DownloaderApp(App):
 
         self.image_downloader = ImageDownloader(ffmpeg_path=ffmpeg_path)
         self.video_downloader = VideoDownloader(ffmpeg_path=ffmpeg_path)
+
+        # Pre-fill login details
+        login_screen = self.root.get_screen('login')
+        login_screen.ids.id_input.text = self.app_config.get('username', '')
+        login_screen.ids.password_input.text = self.app_config.get('password', '')
 
         Clock.schedule_interval(self.process_login_queue, 0.1)
         Clock.schedule_interval(self.process_album_queue, 0.1)
@@ -143,6 +151,8 @@ class DownloaderApp(App):
 
     # --- Queue Processing ---
     def process_download_queue(self, dt):
+        if not self.root: # If the root is gone, the app is shutting down.
+            return
         try:
             msg = self.download_queue.get_nowait()
             if msg is None:  # A download job finished
@@ -188,11 +198,14 @@ class DownloaderApp(App):
         try:
             with open(self.CONFIG_FILE, "r") as f: return json.load(f)
         except (FileNotFoundError, json.JSONDecodeError):
-            return {"download_path": "amatsusama-fc", "ffmpeg_path": None}
+            return {"download_path": "amatsusama-fc", "ffmpeg_path": None, "username": "", "password": ""}
 
     def _save_config(self):
         try:
             self.app_config["download_path"] = str(self.download_path)
+            login_screen = self.root.get_screen('login')
+            self.app_config["username"] = login_screen.ids.id_input.text
+            self.app_config["password"] = login_screen.ids.password_input.text
             with open(self.CONFIG_FILE, "w") as f: json.dump(self.app_config, f, indent=4)
         except IOError as e:
             logging.error(f"Error saving config file: {e}")
@@ -265,6 +278,7 @@ class DownloaderApp(App):
             self.status_text = "IDとパスワードを入力してください。"
             return
         self.status_text = f"ログイン試行中: {user_id}"
+        self._save_config() # Save credentials
         login_screen.ids.login_button.disabled = True
         threading.Thread(target=self.run_login, args=(user_id, password), daemon=True).start()
 

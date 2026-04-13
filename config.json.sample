@@ -1,5 +1,7 @@
 {
     "download_path": "",
     "ffmpeg_path": "",
-    "theme": "light"
+    "theme": "light",
+    "username": "",
+    "password": ""
 }

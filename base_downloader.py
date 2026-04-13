@@ -1,3 +1,4 @@
+from bs4 import BeautifulSoup
 import requests
 from pathlib import Path
 from urllib.parse import urlparse
@@ -9,6 +10,7 @@ import logging
 from typing import Any
 import time
 import re
+import os
 
 
 from selenium import webdriver
@@ -69,6 +71,11 @@ class BaseDownloader:
         if self.driver:
             return self.driver
         
+        # Unset proxy environment variables before initializing the driver
+        for k in list(os.environ.keys()):
+            if k.lower().endswith('_proxy'):
+                del os.environ[k]
+
         logging.info("Initializing Selenium WebDriver...")
         try:
             chrome_options = ChromeOptions()
@@ -77,6 +84,8 @@ class BaseDownloader:
             chrome_options.add_argument("--no-sandbox")
             chrome_options.add_argument("--disable-dev-shm-usage")
             chrome_options.add_argument("--disable-blink-features=AutomationControlled")
+            chrome_options.add_argument('--proxy-server="direct://"')
+            chrome_options.add_argument('--proxy-bypass-list=*')
             chrome_options.add_experimental_option("excludeSwitches", ["enable-automation"])
             chrome_options.add_experimental_option('useAutomationExtension', False)
             

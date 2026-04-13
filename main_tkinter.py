@@ -118,6 +118,9 @@ class App(tk.Tk):
         self.startup_queue = queue.Queue()
 
         self._create_widgets()
+        self.id_entry.insert(0, self.app_config.get("username", ""))
+        self.password_entry.insert(0, self.app_config.get("password", ""))
+        
         self.apply_theme(self.current_theme) # Apply theme after creating widgets
         self._start_session_check_thread()
         self.process_startup_queue()
@@ -137,7 +140,9 @@ class App(tk.Tk):
             return {
                 "download_path": "amatsusama-fc",
                 "ffmpeg_path": None,
-                "theme": "light"
+                "theme": "light",
+                "username": "",
+                "password": ""
             }
 
     def _save_config(self):
@@ -145,6 +150,8 @@ class App(tk.Tk):
         try:
             self.app_config["theme"] = self.current_theme
             self.app_config["download_path"] = str(self.download_path)
+            self.app_config["username"] = self.id_entry.get()
+            self.app_config["password"] = self.password_entry.get()
             # You could add other settings to self.config here as well
             
             with open(self.CONFIG_FILE, "w") as f:
@@ -431,6 +438,7 @@ class App(tk.Tk):
             return
 
         self.status_bar.config(text=f"ログイン試行中: {user_id}")
+        self._save_config()
         self.login_button.config(state="disabled")
         threading.Thread(target=self.run_login, args=(user_id, password), daemon=True).start()
 
